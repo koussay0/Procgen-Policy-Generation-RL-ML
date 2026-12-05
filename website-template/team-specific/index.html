@@ -12,66 +12,49 @@
 
   <!-- Bootstrap core CSS -->
   <link href="../vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
-  <link href="resources/css/style.css" rel="stylesheet">
 
 </head>
 
 <body>
 
   <!-- Navigation -->
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark static-top">
     <div class="container">
-      <a class="navbar-brand" href="#top">Procgen Policy Generalization</a>
+      <a class="navbar-brand" href="../home.html">Practical Machine Deep Learning</a>
       <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="navbarResponsive">
         <ul class="navbar-nav ml-auto">
-          <li class="nav-item"><a class="nav-link" href="#problem">Problem</a></li>
-          <li class="nav-item"><a class="nav-link" href="#environment">Environment</a></li>
-          <li class="nav-item"><a class="nav-link" href="#literature">Literature</a></li>
-          <li class="nav-item"><a class="nav-link" href="#method">Method</a></li>
-          <li class="nav-item"><a class="nav-link" href="#results">Results</a></li>
-          <li class="nav-item"><a class="nav-link" href="#technical">Technical</a></li>
-          <li class="nav-item"><a class="nav-link" href="#conclusion">Conclusion</a></li>
-          <li class="nav-item"><a class="nav-link" href="#references">References</a></li>
+          <li class="nav-item active">
+            <a class="nav-link" href="../home.html">Home
+              <span class="sr-only">(current)</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="../about.html">About</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="../contact.html">Contact</a>
+          </li>
         </ul>
       </div>
     </div>
   </nav>
 
-  <header class="hero" id="top">
-    <div class="container text-center">
-      <p class="text-uppercase mb-2" style="letter-spacing:2px;font-size:.8rem;color:#9fc3ea">CSCE 4604 Advanced Machine Learning &middot; Final Project</p>
-      <h1>Procgen Policy Generalization</h1>
-      <p class="lead mb-0">When does adding invariance to IDAAC help an agent play levels it has never seen?</p>
-      <p class="authors">Ebram Thabet (900214496) &nbsp;&middot;&nbsp; Koussay Jaballah (900234021)</p>
-    </div>
-  </header>
-
   <!-- Page Content -->
   <div class="container">
-
-    <section class="glance mt-4">
-      <h2 class="mt-4">Project at a Glance</h2>
-      <p>
-        We train reinforcement learning agents on only 200 Procgen levels and measure how well they play unseen ones. We tested five ways of adding <em>invariance</em> (making the agent behave the same when the picture changes in irrelevant ways) to the IDAAC agent, using PPO and PPO + crop as controls. All numbers below are test return at 10M training steps.
-      </p>
-      <div class="row">
-        <div class="col-md-3 mb-3"><div class="card ok"><div class="card-body">
-          <div class="big">+3 to +6</div><div class="font-weight-bold">Crop helps IDAAC on StarPilot</div>
-          <small class="text-muted">3 seeds. IDAAC 18.1 &rarr; 21.3 to 24.1.</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card neg"><div class="card-body">
-          <div class="big">12.7</div><div class="font-weight-bold">Pooling hurts</div>
-          <small class="text-muted">StarPilot, 1 seed. The gap shrinks only because test return falls.</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card"><div class="card-body">
-          <div class="big">&asymp; 0</div><div class="font-weight-bold">Crop does nothing on Jumper</div>
-          <small class="text-muted">No variant moves test return beyond noise (seed 0).</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card"><div class="card-body">
-          <div class="big">25.7 vs 23.9</div><div class="font-weight-bold">PPO + crop matches IDAAC + crop</div>
-          <small class="text-muted">StarPilot means: PPO + crop is about as good as IDAAC with crop.</small></div></div></div>
+    <div class="row">
+      <div class="col-lg-12 text-center">
+        <h1 class="mt-5">Procgen Policy Generalization</h1>
+        <p class="lead">When does adding invariance to IDAAC help an agent play levels it has never seen?</p>
+        <ul class="list-unstyled">
+          <li>Ebram Thabet (900214496)</li>
+          <li>Koussay Jaballah (900234021)</li>
+        </ul>
       </div>
-    </section>
+    </div>
+
 
     <div class="row">
       <div class="col-lg-12 text-left">
@@ -276,10 +259,12 @@
           <li>Both losses have weight 0.1 (the defaults in <code>arguments.py</code>). A fixed augmentation, with no UCB bandit, makes any difference come from placement alone.</li>
         </ul>
 
-        <figure>
-          <img src="resources/images/proposed_idaac_aug.svg" class="img-fluid" alt="Proposed data augmentation placement variants inside IDAAC">
-          <figcaption>Figure 3: Where random-crop augmentation and the consistency losses are applied inside IDAAC's decoupled architecture.</figcaption>
-        </figure>
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/proposed_idaac_aug.svg" class="img-fluid text-center" alt="Proposed data augmentation placement variants inside IDAAC">
+          <p class="text-muted mt-2"><small>Figure 3: Where random-crop augmentation and the consistency losses are applied inside IDAAC's decoupled architecture.</small></p>
+        </div>
+        <br/> <!-- Empty Line after the image -->
 
         <h5 class="mt-4">Update 3: Four further ideas, added after milestone feedback</h5>
         <p>
@@ -299,15 +284,13 @@
         </div>
 
         <h5 class="mt-4">What changed from the proposal</h5>
-        <div class="callout warn">
-          <ul class="mb-0">
+        <ul>
             <li><strong>Training length:</strong> final runs use 10M steps, not the planned 25M. IDAAC is designed for 25M steps, so the shorter budget favors PPO.</li>
             <li><strong>Seeds:</strong> StarPilot has 3 seeds. CoinRun, Maze, Jumper and all extension runs have 1 seed (seed 0), so those results are tentative.</li>
             <li><strong>Games:</strong> Jumper was added as a high-gap contrast game. Miner was dropped because IDAAC did not learn it.</li>
             <li><strong>Optional variant:</strong> the critic-only crop variant was run on all games.</li>
             <li><strong>Not completed:</strong> adaptive crop strength was stopped at its first update, and the per-branch representation-similarity analysis is written but has not been run.</li>
           </ul>
-        </div>
       </div>
     </div>
 
@@ -365,24 +348,28 @@
           &dagger; The IDAAC CoinRun and Maze rows are final evaluations of the 25M-step baseline runs (the IDAAC curves for these two games run to 25M steps), while all other rows are 10M-step runs. At the 10M evaluation point the same runs scored 8.5 (CoinRun) and 5.6 (Maze). Normalized score uses fixed Procgen bounds: CoinRun 5&ndash;10, StarPilot 2.5&ndash;64, Maze 5&ndash;10. PPO's Maze test return (4.30) is below the lower bound, so it contributes a negative term.
         </small></p>
 
-        <div class="callout">
-          <strong>Reading the table.</strong> On StarPilot, the only game with 3 seeds, the critic-only crop variant has the highest mean test return (23.9), but its standard deviation (6.6) is larger than its lead over PPO (22.2). The earlier milestone figure of 31.5 came from one high seed, since seeds 1 and 2 scored 19.4 and 20.7. On CoinRun, Maze and Jumper the methods differ by about 1 point or less in test return, which is within the noise of a single seed.
+        <p><strong>Reading the table.</strong> On StarPilot, the only game with 3 seeds, the critic-only crop variant has the highest mean test return (23.9), but its standard deviation (6.6) is larger than its lead over PPO (22.2). The earlier milestone figure of 31.5 came from one high seed, since seeds 1 and 2 scored 19.4 and 20.7. On CoinRun, Maze and Jumper the methods differ by about 1 point or less in test return, which is within the noise of a single seed.</p>
+
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/results_test_curves.png" class="img-fluid text-center" alt="Test return curves for PPO, IDAAC and IDAAC with critic-only crop on four games">
+          <p class="text-muted mt-2"><small>Figure 4: Test return on unseen levels over the first 10M steps (periodic evaluation). StarPilot shows the mean and standard deviation over 3 seeds, and the other games show seed 0. PPO learns StarPilot much faster than IDAAC at this budget.</small></p>
         </div>
+        <br/> <!-- Empty Line after the image -->
 
-        <figure>
-          <img src="resources/images/results_test_curves.png" class="img-fluid" alt="Test return curves for PPO, IDAAC and IDAAC with critic-only crop on four games">
-          <figcaption>Figure 4: Test return on unseen levels over the first 10M steps (periodic evaluation). StarPilot shows the mean and standard deviation over 3 seeds, and the other games show seed 0. PPO learns StarPilot much faster than IDAAC at this budget.</figcaption>
-        </figure>
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/results_train_vs_test_starpilot.png" class="img-fluid text-center" alt="Train versus test return on StarPilot for PPO, IDAAC and IDAAC with crop">
+          <p class="text-muted mt-2"><small>Figure 5: StarPilot train (dashed) and test (solid) return, mean over 3 seeds. At 10M steps the train and test curves stay close for all three agents, so none is strongly overfitting the 200 training levels yet.</small></p>
+        </div>
+        <br/> <!-- Empty Line after the image -->
 
-        <figure>
-          <img src="resources/images/results_train_vs_test_starpilot.png" class="img-fluid" alt="Train versus test return on StarPilot for PPO, IDAAC and IDAAC with crop">
-          <figcaption>Figure 5: StarPilot train (dashed) and test (solid) return, mean over 3 seeds. At 10M steps the train and test curves stay close for all three agents, so none is strongly overfitting the 200 training levels yet.</figcaption>
-        </figure>
-
-        <figure>
-          <img src="resources/images/results_gap.png" class="img-fluid" alt="Final generalization gap per method and game">
-          <figcaption>Figure 6: Final generalization gap (train minus test). On StarPilot the seed-to-seed spread is larger than the differences between methods, so the gap should be read together with test return.</figcaption>
-        </figure>
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/results_gap.png" class="img-fluid text-center" alt="Final generalization gap per method and game">
+          <p class="text-muted mt-2"><small>Figure 6: Final generalization gap (train minus test). On StarPilot the seed-to-seed spread is larger than the differences between methods, so the gap should be read together with test return.</small></p>
+        </div>
+        <br/> <!-- Empty Line after the image -->
 
         <h5 class="mt-5">Augmentation placement on StarPilot (3 seeds)</h5>
         <div class="table-responsive">
@@ -393,20 +380,22 @@
             <tbody>
               <tr><td class="text-left">IDAAC (baseline)</td><td>18.5, 20.3, 15.6</td><td>18.1</td><td>&mdash;</td></tr>
               <tr><td class="text-left">IDAAC + crop, actor and critic</td><td>20.7, 21.9, 21.2</td><td>21.3</td><td>+3.1</td></tr>
-              <tr><td class="text-left">IDAAC + crop, actor only</td><td>27.6, 24.0, 20.7</td><td class="best">24.1</td><td>+6.0</td></tr>
+              <tr><td class="text-left">IDAAC + crop, actor only</td><td>27.6, 24.0, 20.7</td><td><strong>24.1</strong></td><td>+6.0</td></tr>
               <tr><td class="text-left">IDAAC + crop, critic only</td><td>31.5, 19.4, 20.7</td><td>23.9</td><td>+5.8</td></tr>
               <tr><td class="text-left">PPO (baseline)</td><td>22.5, 19.1, 25.0</td><td>22.2</td><td>&mdash;</td></tr>
-              <tr><td class="text-left">PPO + crop</td><td>29.2, 28.3, 19.7</td><td class="best">25.7</td><td>+3.5</td></tr>
-              <tr><td class="text-left">IDAAC + pooling 4&times;4 <small>(1 seed)</small></td><td>12.7</td><td class="worse">12.7</td><td>&minus;5.4</td></tr>
+              <tr><td class="text-left">PPO + crop</td><td>29.2, 28.3, 19.7</td><td><strong>25.7</strong></td><td>+3.5</td></tr>
+              <tr><td class="text-left">IDAAC + pooling 4&times;4 <small>(1 seed)</small></td><td>12.7</td><td><strong>12.7</strong></td><td>&minus;5.4</td></tr>
               <tr><td class="text-left">IDAAC + crop + pooling <small>(1 seed)</small></td><td>20.4</td><td>20.4</td><td>+2.3</td></tr>
             </tbody>
           </table>
         </div>
 
-        <figure>
-          <img src="resources/images/results_starpilot_variants.png" class="img-fluid" alt="StarPilot test return per variant with individual seeds">
-          <figcaption>Figure 7: StarPilot final test return for each variant. Bars are the 3-seed mean and dots are individual seeds. The spread within a variant is as large as the spread between variants.</figcaption>
-        </figure>
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/results_starpilot_variants.png" class="img-fluid text-center" alt="StarPilot test return per variant with individual seeds">
+          <p class="text-muted mt-2"><small>Figure 7: StarPilot final test return for each variant. Bars are the 3-seed mean and dots are individual seeds. The spread within a variant is as large as the spread between variants.</small></p>
+        </div>
+        <br/> <!-- Empty Line after the image -->
 
         <ul>
           <li><strong>Crop improves IDAAC by about +3 to +6 test return on average.</strong> The earlier +13 from the critic-only variant came from one high seed.</li>
@@ -457,14 +446,14 @@
           <table class="table table-bordered table-sm">
             <thead class="thead-light"><tr><th>Claim</th><th>Status</th><th>Evidence</th></tr></thead>
             <tbody>
-              <tr><td>Crop improves IDAAC test return on StarPilot</td><td class="status-yes">Supported</td><td>3 seeds, +3 to +6</td></tr>
-              <tr><td>Pooling hurts, and the gap alone is misleading</td><td class="status-yes">Supported</td><td>1 seed, 12.7 versus 18.1</td></tr>
-              <tr><td>The best augmentation depends on the game</td><td class="status-yes">Supported</td><td>Jumper, StarPilot, the bandit choices, and Raileanu et al. (2021)</td></tr>
-              <tr><td>One crop placement is best</td><td class="status-no">Not supported</td><td>Differences are within seed noise</td></tr>
-              <tr><td>Crop helps wherever the gap is large</td><td class="status-no">Not supported</td><td>Jumper</td></tr>
-              <tr><td>Feature-level consistency or UCB beats a fixed crop</td><td class="status-no">Not supported</td><td>Seed 0 only, no gain</td></tr>
-              <tr><td>IDAAC with crop beats PPO with crop</td><td class="status-no">Not supported</td><td>About equal on StarPilot</td></tr>
-              <tr><td>CoinRun and Maze effects</td><td class="status-part">Inconclusive</td><td>Small gaps, little headroom, 1 seed</td></tr>
+              <tr><td>Crop improves IDAAC test return on StarPilot</td><td><strong>Supported</strong></td><td>3 seeds, +3 to +6</td></tr>
+              <tr><td>Pooling hurts, and the gap alone is misleading</td><td><strong>Supported</strong></td><td>1 seed, 12.7 versus 18.1</td></tr>
+              <tr><td>The best augmentation depends on the game</td><td><strong>Supported</strong></td><td>Jumper, StarPilot, the bandit choices, and Raileanu et al. (2021)</td></tr>
+              <tr><td>One crop placement is best</td><td><strong>Not supported</strong></td><td>Differences are within seed noise</td></tr>
+              <tr><td>Crop helps wherever the gap is large</td><td><strong>Not supported</strong></td><td>Jumper</td></tr>
+              <tr><td>Feature-level consistency or UCB beats a fixed crop</td><td><strong>Not supported</strong></td><td>Seed 0 only, no gain</td></tr>
+              <tr><td>IDAAC with crop beats PPO with crop</td><td><strong>Not supported</strong></td><td>About equal on StarPilot</td></tr>
+              <tr><td>CoinRun and Maze effects</td><td><strong>Inconclusive</strong></td><td>Small gaps, little headroom, 1 seed</td></tr>
             </tbody>
           </table>
         </div>
@@ -506,9 +495,7 @@
       <div class="col-lg-12 text-left">
         <h2 class="mt-5" id="conclusion">Conclusion</h2>
 
-        <div class="callout">
-          We systematically tested five ways of adding invariance to IDAAC. Only input-level crop helped, and only on StarPilot. Pooling, feature-level consistency and automatic augmentation selection gave no gain, and the best augmentation depends on the game. These negative results narrow where invariance helps IDAAC.
-        </div>
+        <p>We systematically tested five ways of adding invariance to IDAAC. Only input-level crop helped, and only on StarPilot. Pooling, feature-level consistency and automatic augmentation selection gave no gain, and the best augmentation depends on the game. These negative results narrow where invariance helps IDAAC.</p>
 
         <p>
           <strong>Findings.</strong> Input-level invariance worked and architecture-level invariance did not, because pooling discards spatial detail the policy needs. Moving the consistency loss to features, or choosing the augmentation automatically, did not beat a fixed crop in our setting. The placement of the crop (actor, critic or both) is not distinguishable with three seeds, and the earlier critic-only advantage from the milestone was a single-seed effect.
@@ -547,11 +534,6 @@
 
   </div>
 
-  <footer>
-    <div class="container text-center">
-      CSCE 4604 Advanced Machine Learning &middot; Procgen Policy Generalization &middot; Ebram Thabet and Koussay Jaballah
-    </div>
-  </footer>
 
   <!-- Bootstrap core JavaScript -->
   <script src="../vendor/jquery/jquery.slim.min.js"></script>
