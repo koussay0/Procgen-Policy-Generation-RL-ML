@@ -86,15 +86,16 @@
           Unlike standard benchmarks such as the <strong>Arcade Learning Environment (ALE)</strong> (57 Atari games with a single fixed level per game) or <strong>OpenAI Gym / Gymnasium</strong> (low-dimensional state vectors or continuous physics without clean procedural train/test splits), the <strong>Procgen Benchmark</strong> (Cobbe et al., 2020) provides 16 procedurally generated environments designed explicitly to measure generalization. Each episode generates a distinct level layout, texture theme, and object arrangement while preserving the underlying task mechanics.
         </p>
         <p>
-          All Procgen environments output 64&times;64 RGB observations and share a unified discrete action space of 15 actions. Levels are generated dynamically at runtime via <code>pip install procgen</code> (&lt; 50 MB total, no external dataset download required). Following the standard limited-level evaluation protocol, we train on <strong>200 levels (seeds 0&ndash;199)</strong>, reserve <strong>50 separate validation levels</strong> for checkpoint selection, and evaluate final generalization on <strong>100 fresh unseen test levels</strong>. Due to the compute budget of multi-variant, multi-seed RL training, we evaluate across three diverse games:
+          All Procgen environments output 64&times;64 RGB observations and share a unified discrete action space of 15 actions. Levels are generated dynamically at runtime via <code>pip install procgen</code> (&lt; 50 MB total, no external dataset download required). Following the standard limited-level evaluation protocol, we train on <strong>200 levels (seeds 0&ndash;199)</strong>, reserve <strong>50 separate validation levels</strong> for checkpoint selection, and evaluate final generalization on <strong>100 fresh unseen test levels</strong>. Due to the compute budget of multi-variant, multi-seed RL training, we evaluate across four games, three from the proposal and one added after the milestone feedback:
         </p>
         <ul>
           <li><strong>CoinRun:</strong> Side-scrolling platformer requiring obstacle avoidance and timing to reach a coin.</li>
           <li><strong>StarPilot:</strong> Vertical shooter requiring continuous dodging of enemy fire while attacking enemies.</li>
           <li><strong>Maze:</strong> Path-finding task where the agent navigates randomly generated maze corridors to reach the cheese goal.</li>
+          <li><strong>Jumper:</strong> Platformer in which the agent must jump and navigate an open world with obstacles to reach a carrot. It was added after the milestone feedback as a high-gap contrast game.</li>
         </ul>
         <p>
-          After the milestone feedback we added <strong>Jumper</strong> (a platformer with a large train-test gap) as a fourth, high-gap contrast game. We also tried <strong>Miner</strong>, but dropped it because IDAAC did not learn it in 10M steps (train 2.9 and test 2.5, against 9.65 and 7.7 for PPO), which makes its small gap meaningless.
+          Jumper has the largest relative train-test gap of the four games (about 0.29 of the score range for IDAAC). We also tried <strong>Miner</strong>, but dropped it because IDAAC did not learn it in 10M steps (train 2.9 and test 2.5, against 9.65 and 7.7 for PPO), which makes its small gap meaningless.
         </p>
 
         <br/> <!-- Empty Line before the image -->
@@ -203,6 +204,7 @@
         <ul>
           <li><strong>DCPG (Delayed-Critic Policy Gradient)</strong> (Moon et al., 2022): Achieves 184.5% PPO-normalized test score (and 202.2% with dynamics learning), compared to 160.3% for PPG under 200 training levels, 25M steps, 10 seeds.</li>
           <li><strong>Jesson &amp; Jiang (2024):</strong> Reduce the optimality gap on Procgen by 37.9% (from 0.58 to 0.36) relative to VSOP via architectural scaling and positive advantage adjustments.</li>
+          <li><strong>ExpGen</strong> (Zisselman et al., 2023): Adds a maximum-entropy exploration policy to an ensemble of reward-maximizing policies, so the agent can act sensibly on unseen levels where the ensemble disagrees.</li>
           <li><strong>Garcin et al. (2025):</strong> Study auxiliary objectives—including data augmentation—inside decoupled PPO, PPG, and DCPG agents, motivating our investigation into where data augmentation should be placed inside IDAAC.</li>
         </ul>
       </div>
@@ -460,7 +462,7 @@
 
         <h5 class="mt-5">Comparison with the original model and the literature</h5>
         <p>
-          Published results report PPO-normalized scores across all 16 games at 25M steps with 10 seeds (IDAAC 163.7, UCB-DrAC 139.7, PPO 100.0), so our 3-game, 10M-step results with 1 to 3 seeds are not directly comparable. Qualitatively, our IDAAC reproduction does not beat PPO on StarPilot at 10M steps (18.1 versus 22.2), which is plausible because IDAAC is built for 25M steps. Adding crop narrows the difference, in line with Raileanu et al. (2021) and with Garcin et al. (2025), who report gains from augmentation in decoupled agents. We cannot confirm the published IDAAC advantage over PPO at this budget.
+          Published results report PPO-normalized scores across all 16 games at 25M steps with 10 seeds (IDAAC 163.7, UCB-DrAC 139.7, PPO 100.0), so our 4-game, 10M-step results with 1 to 3 seeds are not directly comparable. Qualitatively, our IDAAC reproduction does not beat PPO on StarPilot at 10M steps (18.1 versus 22.2), which is plausible because IDAAC is built for 25M steps. Adding crop narrows the difference, in line with Raileanu et al. (2021) and with Garcin et al. (2025), who report gains from augmentation in decoupled agents. We cannot confirm the published IDAAC advantage over PPO at this budget.
         </p>
       </div>
     </div>
@@ -526,6 +528,7 @@
           <li>Jesson, A., &amp; Jiang, Y. (2024). Improving generalization on the Procgen benchmark with simple architectural changes and scale. <a href="https://arxiv.org/abs/2410.10905">https://arxiv.org/abs/2410.10905</a></li>
           <li>Jesson, A., Lu, C., Gupta, G., Beltran-Velez, N., Filos, A., Foerster, J. N., &amp; Gal, Y. (2024). ReLU to the rescue: Improve your on-policy actor-critic with positive advantages (VSOP). <em>ICML</em>.</li>
           <li>Garcin, S., McInroe, T., Castro, P. S., Lucas, C. G., Abel, D., Panangaden, P., &amp; Albrecht, S. V. (2025). Studying the interplay between the actor and critic representations in reinforcement learning. <em>ICLR</em>.</li>
+          <li>Zisselman, E., Lavie, I., Soudry, D., &amp; Tamar, A. (2023). Explore to generalize in zero-shot RL (ExpGen). <em>NeurIPS</em>, 36.</li>
           <li>Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., &amp; Bellemare, M. G. (2021). Deep reinforcement learning at the edge of the statistical precipice. <em>NeurIPS</em>.</li>
           <li>Bellemare, M. G., Naddaf, Y., Veness, J., &amp; Bowling, M. (2013). The Arcade Learning Environment. <em>JAIR</em>, 47:253&ndash;279 (<a href="https://ale.farama.org">https://ale.farama.org</a>) &amp; Gymnasium (<a href="https://gymnasium.farama.org">https://gymnasium.farama.org</a>).</li>
         </ol>
