@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="description" content="CSCE 4604 Advanced Machine Learning Final Project: Procgen Policy Generalization using IDAAC and targeted data augmentation.">
+  <meta name="author" content="Ebram Thabet, Koussay Jaballah">
+
+  <title>Procgen Policy Generalization</title>
+
+  <!-- Bootstrap core CSS -->
+  <link href="../vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="resources/css/style.css" rel="stylesheet">
+
+</head>
+
+<body>
+
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container">
+      <a class="navbar-brand" href="#top">Procgen Policy Generalization</a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarResponsive">
+        <ul class="navbar-nav ml-auto">
+          <li class="nav-item"><a class="nav-link" href="#problem">Problem</a></li>
+          <li class="nav-item"><a class="nav-link" href="#environment">Environment</a></li>
+          <li class="nav-item"><a class="nav-link" href="#literature">Literature</a></li>
+          <li class="nav-item"><a class="nav-link" href="#method">Method</a></li>
+          <li class="nav-item"><a class="nav-link" href="#results">Results</a></li>
+          <li class="nav-item"><a class="nav-link" href="#technical">Technical</a></li>
+          <li class="nav-item"><a class="nav-link" href="#conclusion">Conclusion</a></li>
+          <li class="nav-item"><a class="nav-link" href="#references">References</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="container text-center">
+      <p class="text-uppercase mb-2" style="letter-spacing:2px;font-size:.8rem;color:#9fc3ea">CSCE 4604 Advanced Machine Learning &middot; Final Project</p>
+      <h1>Procgen Policy Generalization</h1>
+      <p class="lead mb-0">When does adding invariance to IDAAC help an agent play levels it has never seen?</p>
+      <p class="authors">Ebram Thabet (900214496) &nbsp;&middot;&nbsp; Koussay Jaballah (900234021)</p>
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <div class="container">
+
+    <section class="glance mt-4">
+      <h2 class="mt-4">Project at a Glance</h2>
+      <p>
+        We train reinforcement learning agents on only 200 Procgen levels and measure how well they play unseen ones. We tested five ways of adding <em>invariance</em> (making the agent behave the same when the picture changes in irrelevant ways) to the IDAAC agent, using PPO and PPO + crop as controls. All numbers below are test return at 10M training steps.
+      </p>
+      <div class="row">
+        <div class="col-md-3 mb-3"><div class="card ok"><div class="card-body">
+          <div class="big">+3 to +6</div><div class="font-weight-bold">Crop helps IDAAC on StarPilot</div>
+          <small class="text-muted">3 seeds. IDAAC 18.1 &rarr; 21.3 to 24.1.</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card neg"><div class="card-body">
+          <div class="big">12.7</div><div class="font-weight-bold">Pooling hurts</div>
+          <small class="text-muted">StarPilot, 1 seed. The gap shrinks only because test return falls.</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card"><div class="card-body">
+          <div class="big">&asymp; 0</div><div class="font-weight-bold">Crop does nothing on Jumper</div>
+          <small class="text-muted">No variant moves test return beyond noise (seed 0).</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card"><div class="card-body">
+          <div class="big">25.7 vs 23.9</div><div class="font-weight-bold">PPO + crop matches IDAAC + crop</div>
+          <small class="text-muted">StarPilot means: PPO + crop is about as good as IDAAC with crop.</small></div></div></div>
+      </div>
+    </section>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="problem">Problem Statement</h2>
+        <p>
+          Reinforcement learning (RL) agents are traditionally trained and evaluated on the exact same fixed environment, allowing an agent to achieve high scores simply by memorizing a fixed layout rather than learning a skill that transfers to unseen situations. For real-world applications such as robotics, autonomous navigation, game AI, and urban air mobility, an agent must handle layouts, obstacles, and visual variations it never encountered during training.
+        </p>
+        <p>
+          In this project, we investigate RL generalization by addressing two core research questions:
+        </p>
+        <ol>
+          <li><strong>Within-task generalization gap:</strong> Given an agent trained on a limited set of 200 procedurally generated levels, how well does it perform on new, unseen levels of the same task? We measure this via the <em>generalization gap</em>, defined as <code>Gap = R_train - R_test</code>.</li>
+          <li><strong>Cross-environment consistency:</strong> Does an architectural or regularization improvement discovered on one task hold consistently across distinct tasks (platforming, shooting, and path finding), each trained independently?</li>
+        </ol>
+        <p>
+          Closing this gap is uniquely challenging in RL compared to supervised learning: the agent's policy alters the distribution of states it observes, rewards are sparse and delayed, overfitting is invisible from training return alone, visual inputs are high-dimensional (64&times;64 RGB, 12,288 values), and standard actor-critic architectures force the actor and critic to share weights despite conflicting representation needs (the critic benefits from memorizing level-specific details to predict value, whereas the actor must ignore them to generalize).
+        </p>
+        <p>
+          To evaluate all models fairly across tasks with different reward scales, we report three metrics averaged over random seeds: <strong>Training &amp; Test Episodic Return</strong> (<code>R_train</code>, <code>R_test</code>), the <strong>Generalization Gap</strong> (<code>R_train - R_test</code>), and the <strong>Min-Max Mean Normalized Score</strong> <code>(R - R_min) / (R_max - R_min)</code> using fixed published Procgen bounds.
+        </p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="environment">Environment</h2>
+
+        <p>
+          Unlike standard benchmarks such as the <strong>Arcade Learning Environment (ALE)</strong> (57 Atari games with a single fixed level per game) or <strong>OpenAI Gym / Gymnasium</strong> (low-dimensional state vectors or continuous physics without clean procedural train/test splits), the <strong>Procgen Benchmark</strong> (Cobbe et al., 2020) provides 16 procedurally generated environments designed explicitly to measure generalization. Each episode generates a distinct level layout, texture theme, and object arrangement while preserving the underlying task mechanics.
+        </p>
+        <p>
+          All Procgen environments output 64&times;64 RGB observations and share a unified discrete action space of 15 actions. Levels are generated dynamically at runtime via <code>pip install procgen</code> (&lt; 50 MB total, no external dataset download required). Following the standard limited-level evaluation protocol, we train on <strong>200 levels (seeds 0&ndash;199)</strong>, reserve <strong>50 separate validation levels</strong> for checkpoint selection, and evaluate final generalization on <strong>100 fresh unseen test levels</strong>. Due to the compute budget of multi-variant, multi-seed RL training, we evaluate across three diverse games:
+        </p>
+        <ul>
+          <li><strong>CoinRun:</strong> Side-scrolling platformer requiring obstacle avoidance and timing to reach a coin.</li>
+          <li><strong>StarPilot:</strong> Vertical shooter requiring continuous dodging of enemy fire while attacking enemies.</li>
+          <li><strong>Maze:</strong> Path-finding task where the agent navigates randomly generated maze corridors to reach the cheese goal.</li>
+        </ul>
+        <p>
+          After the milestone feedback we added <strong>Jumper</strong> (a platformer with a large train-test gap) as a fourth, high-gap contrast game. We also tried <strong>Miner</strong>, but dropped it because IDAAC did not learn it in 10M steps (train 2.9 and test 2.5, against 9.65 and 7.7 for PPO), which makes its small gap meaningless.
+        </p>
+
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/procgen_generalization_gap.png" class="img-fluid text-center" alt="Mean normalized train and test score across the Procgen Benchmark (Cobbe et al., 2020)">
+          <p class="text-muted mt-2"><small>Figure 1: Mean normalized train vs. test return across the Procgen Benchmark when training on 500 levels per environment (reproduced from Cobbe et al., 2020), illustrating the persistent generalization gap.</small></p>
+        </div>
+        <br/> <!-- Empty Line after the image -->
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5">Input/Output Examples</h2>
+
+        <p>
+          At every timestep <em>t</em>, the agent receives a single <strong>64&times;64 RGB image frame</strong> (12,288 input values) as its state observation and outputs one of <strong>15 discrete actions</strong> (e.g., move left, move right, jump, fire, or no-op). Below are representative input observations and target action behaviors across our three selected Procgen environments.
+        </p>
+
+        <br/> <!-- Empty Line before the image -->
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle">
+            <thead class="thead-light">
+              <tr>
+                <th scope="col" style="width: 18%;">Environment</th>
+                <th scope="col" style="width: 28%;" class="text-center">Input (64&times;64 RGB Frame)</th>
+                <th scope="col" style="width: 54%;">Expected Output Action &amp; Reasoning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>CoinRun</strong><br/><span class="text-muted"><small>Platforming</small></span></td>
+                <td class="text-center"><img src="resources/images/example_coinrun.png" class="img-fluid" style="max-height: 150px;" alt="CoinRun input frame"></td>
+                <td>Selects a discrete movement/jump action (e.g., jumping onto the crate) to progress toward the coin while avoiding obstacles and enemies ahead.</td>
+              </tr>
+              <tr>
+                <td><strong>StarPilot</strong><br/><span class="text-muted"><small>Vertical Shooter</small></span></td>
+                <td class="text-center"><img src="resources/images/example_starpilot.png" class="img-fluid" style="max-height: 150px;" alt="StarPilot input frame"></td>
+                <td>Selects directional movement and firing actions to dodge incoming enemy projectiles while attacking enemy ships across varying backgrounds.</td>
+              </tr>
+              <tr>
+                <td><strong>Maze</strong><br/><span class="text-muted"><small>Path Finding</small></span></td>
+                <td class="text-center"><img src="resources/images/example_maze.png" class="img-fluid" style="max-height: 150px;" alt="Maze input frame"></td>
+                <td>Selects directional navigation actions (up, down, left, right) along open corridors to reach the cheese goal in an unseen maze layout.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <br/> <!-- Empty Line after the image -->
+      </div>
+    </div>
+
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="literature">State of the art</h2>
+
+        <p>
+          Two primary families of methods have achieved strong generalization on the 200-level Procgen benchmark: <strong>data-augmentation regularization</strong> (e.g., UCB-DrAC) and <strong>decoupled actor-critic architectures</strong> (e.g., IDAAC). Table 1 compares the published PPO-normalized scores across all 16 Procgen games (200 training levels, 25M steps, 10 seeds; PPO = 100.0 by definition, higher is better).
+        </p>
+
+        <div class="table-responsive">
+          <table class="table table-bordered table-striped table-sm">
+            <thead class="thead-light">
+              <tr>
+                <th>Method</th>
+                <th>Key Mechanism</th>
+                <th>Primary Target</th>
+                <th>Network Design</th>
+                <th>Train (PPO-Norm)</th>
+                <th>Test (PPO-Norm)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>PPO</strong> (Schulman et al., 2017)</td>
+                <td>Clipped policy gradient update</td>
+                <td>Training stability</td>
+                <td>Shared encoder</td>
+                <td>100.0</td>
+                <td>100.0</td>
+              </tr>
+              <tr>
+                <td><strong>UCB-DrAC</strong> (Raileanu et al., 2021)</td>
+                <td>UCB-selected augmentation + policy/value consistency loss</td>
+                <td>Visual variation invariance</td>
+                <td>Shared encoder</td>
+                <td>118.9 &plusmn; 8.0</td>
+                <td>139.7 &plusmn; 8.3</td>
+              </tr>
+              <tr>
+                <td><strong>IDAAC</strong> (Raileanu &amp; Fergus, 2021)</td>
+                <td>Decoupled networks + advantage head + temporal adversarial loss</td>
+                <td>Actor/critic gradient leakage</td>
+                <td>Separate encoders</td>
+                <td>132.2 &plusmn; 5.9</td>
+                <td><strong>163.7 &plusmn; 6.1</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="mt-3">
+          Recent state-of-the-art extensions further validate the importance of representation separation and auxiliary regularization on Procgen (reported under their respective papers' protocols):
+        </p>
+        <ul>
+          <li><strong>DCPG (Delayed-Critic Policy Gradient)</strong> (Moon et al., 2022): Achieves 184.5% PPO-normalized test score (and 202.2% with dynamics learning), compared to 160.3% for PPG under 200 training levels, 25M steps, 10 seeds.</li>
+          <li><strong>Jesson &amp; Jiang (2024):</strong> Reduce the optimality gap on Procgen by 37.9% (from 0.58 to 0.36) relative to VSOP via architectural scaling and positive advantage adjustments.</li>
+          <li><strong>Garcin et al. (2025):</strong> Study auxiliary objectives—including data augmentation—inside decoupled PPO, PPG, and DCPG agents, motivating our investigation into where data augmentation should be placed inside IDAAC.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5">Original Model from Literature</h2>
+
+        <p>
+          Our baseline model is <strong>Proximal Policy Optimization (PPO)</strong> (Schulman et al., 2017), the standard RL algorithm used in the original Procgen benchmark (Cobbe et al., 2020), implemented inside the official PyTorch IDAAC codebase. PPO uses a single shared IMPALA-style ResNet CNN encoder feeding both the policy (actor) head and the value (critic) head, and stabilizes updates via a clipped surrogate objective. Because the actor and critic share weights, gradients from the value function—which benefits from memorizing level-specific layout cues—leak into the policy representation and degrade test generalization.
+        </p>
+        <p>
+          To address this bottleneck, we reproduce <strong>IDAAC (Invariant Decoupled Advantage Actor-Critic)</strong> (Raileanu &amp; Fergus, 2021), which introduces three modifications on top of PPO:
+        </p>
+        <ol>
+          <li><strong>Decoupled Actor &amp; Critic Networks:</strong> Separate CNN encoders for policy and value estimation so the critic can fit level-specific returns without polluting the actor's features.</li>
+          <li><strong>Auxiliary Advantage-Prediction Head:</strong> Predicts the advantage <code>A(s_t, a_t)</code> directly from the actor representation, providing a learning signal more invariant to cosmetic visual changes.</li>
+          <li><strong>Temporal Adversarial Discriminator Loss:</strong> Trains a discriminator to predict which of two observations from the same episode occurred earlier while training the actor encoder to fool it, stripping level-specific and temporal-ordering cues from the policy representation.</li>
+        </ol>
+
+        <br/> <!-- Empty Line before the image -->
+        <div class="img-container" align="center"> <!-- Block parent element -->
+          <img src="resources/images/ppo_vs_idaac.png" class="img-fluid text-center" alt="Comparison of Standard PPO and IDAAC architectures">
+          <p class="text-muted mt-2"><small>Figure 2: Architectural comparison between Standard PPO (shared CNN encoder, left) and IDAAC (decoupled actor/critic encoders, advantage-prediction head, and adversarial temporal discriminator, right), reproduced from Raileanu &amp; Fergus (2021).</small></p>
+        </div>
+        <br/> <!-- Empty Line after the image -->
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="method">Proposed Updates</h2>
+
+        <p>
+          IDAAC changes <em>how information flows</em> between the actor and the critic, while data augmentation changes <em>what the network sees</em>. Building on the <code>rraileanu/idaac</code> PyTorch codebase (trained from scratch, because no pretrained weights exist for our 200-level split), we patched six files so that every new component sits behind a command-line flag. With all flags off, baseline behavior is unchanged.
+        </p>
+        <p>
+          Random crop with a consistency loss is a known, fairly small modification. Our contribution is therefore a <strong>controlled study of which ways of adding invariance to IDAAC help, on which games, and why the simple ones are not enough</strong>.
+        </p>
+
+        <h5 class="mt-4">Update 1: PPO, PPO + crop and an IDAAC reproduction</h5>
+        <p>
+          We train PPO, PPO + crop (random crop with consistency losses on the shared network) and IDAAC (decoupled networks, advantage head, adversarial discriminator). This separates the effect of architectural decoupling from the effect of augmentation.
+        </p>
+
+        <h5 class="mt-4">Update 2: Where to put crop inside IDAAC</h5>
+        <p>
+          We use a fixed random crop (zero-pad by 8 pixels, then crop back to 64&times;64) with DrAC-style consistency losses, applied to the actor only, the critic only, or both:
+        </p>
+        <ul>
+          <li><strong>Actor consistency loss:</strong> <code>KL(&pi;(&middot;|s) || &pi;(&middot;|crop(s)))</code>, with the original view as a fixed target.</li>
+          <li><strong>Critic consistency loss:</strong> <code>MSE(V(crop(s)), V(s))</code>, with the original value as a fixed target.</li>
+          <li>Both losses have weight 0.1 (the defaults in <code>arguments.py</code>). A fixed augmentation, with no UCB bandit, makes any difference come from placement alone.</li>
+        </ul>
+
+        <figure>
+          <img src="resources/images/proposed_idaac_aug.svg" class="img-fluid" alt="Proposed data augmentation placement variants inside IDAAC">
+          <figcaption>Figure 3: Where random-crop augmentation and the consistency losses are applied inside IDAAC's decoupled architecture.</figcaption>
+        </figure>
+
+        <h5 class="mt-4">Update 3: Four further ideas, added after milestone feedback</h5>
+        <p>
+          Because crop with a consistency loss is a small contribution, we also tested other ways of adding invariance. Together with Update 2 they make five ideas:
+        </p>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm">
+            <thead class="thead-light"><tr><th>Idea</th><th>Level of invariance</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><strong>1. Crop + consistency loss</strong> (actor, critic, both)</td><td>Input</td><td>Agent must behave the same on the original and the cropped frame.</td></tr>
+              <tr><td><strong>2. 4&times;4 average pooling</strong></td><td>Architecture</td><td>Pools the last 8&times;8&times;32 feature map to 4&times;4 before the fully connected layer.</td></tr>
+              <tr><td><strong>3. Crop + pooling</strong></td><td>Combination</td><td>Tests whether the two regularizers stack.</td></tr>
+              <tr><td><strong>4. Feature-level consistency</strong></td><td>Representation</td><td>Applies the consistency loss to encoder features, through a 64-dimensional projection head with stop-gradient, instead of to the policy and value outputs.</td></tr>
+              <tr><td><strong>5. Per-branch UCB selection</strong></td><td>Automatic choice</td><td>A UCB bandit (from UCB-DrAC) picks among crop, shift, cutout and color, separately for the actor and the critic.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h5 class="mt-4">What changed from the proposal</h5>
+        <div class="callout warn">
+          <ul class="mb-0">
+            <li><strong>Training length:</strong> final runs use 10M steps, not the planned 25M. IDAAC is designed for 25M steps, so the shorter budget favors PPO.</li>
+            <li><strong>Seeds:</strong> StarPilot has 3 seeds. CoinRun, Maze, Jumper and all extension runs have 1 seed (seed 0), so those results are tentative.</li>
+            <li><strong>Games:</strong> Jumper was added as a high-gap contrast game. Miner was dropped because IDAAC did not learn it.</li>
+            <li><strong>Optional variant:</strong> the critic-only crop variant was run on all games.</li>
+            <li><strong>Not completed:</strong> adaptive crop strength was stopped at its first update, and the per-branch representation-similarity analysis is written but has not been run.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="results">Results</h2>
+
+        <p>
+          All agents train on levels 0&ndash;199. Checkpoints are chosen on 50 validation levels (200&ndash;249) and evaluated on 100 unseen test levels (250&ndash;349). Unless stated otherwise, numbers are final-checkpoint returns at 10M steps and the gap is train minus test. Test return is the main result, because a smaller gap can come simply from worse training performance. In the tables, &ldquo;Ours&rdquo; is IDAAC + crop on the critic only (the variant evaluated on every game), and &plusmn; is the standard deviation across seeds.
+        </p>
+
+        <h5 class="mt-4">Summary across games</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center">
+            <thead class="thead-light">
+              <tr>
+                <th class="text-left">Method (train / test / gap)</th>
+                <th>CoinRun<br><small>seed 0</small></th>
+                <th>StarPilot<br><small>3 seeds</small></th>
+                <th>Maze<br><small>seed 0</small></th>
+                <th>Jumper<br><small>seed 0</small></th>
+                <th>Mean normalized test score<br><small>(CoinRun, StarPilot, Maze)</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-left"><strong>PPO</strong></td>
+                <td>9.05 / 8.20 / 0.85</td>
+                <td>24.6 / 22.2 &plusmn; 3.0 / 2.34 &plusmn; 0.89</td>
+                <td>7.90 / 4.30 / 3.60</td>
+                <td>8.00 / 5.65 / 2.35</td>
+                <td>0.27</td>
+              </tr>
+              <tr>
+                <td class="text-left"><strong>IDAAC</strong></td>
+                <td>9.90 / 9.35 / 0.55 &dagger;</td>
+                <td>20.2 / 18.1 &plusmn; 2.4 / 2.07 &plusmn; 2.58</td>
+                <td>6.05 / 5.35 / 0.70 &dagger;</td>
+                <td>7.90 / 5.85 / 2.05</td>
+                <td>0.40 &dagger;<br><small>(0.36 with 10M values)</small></td>
+              </tr>
+              <tr>
+                <td class="text-left"><strong>IDAAC + crop (critic only)</strong></td>
+                <td>9.25 / 8.90 / 0.35</td>
+                <td>24.6 / 23.9 &plusmn; 6.6 / 0.70 &plusmn; 3.10</td>
+                <td>5.40 / 5.10 / 0.30</td>
+                <td>8.00 / 5.70 / 2.30</td>
+                <td>0.38</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted"><small>
+          &dagger; The IDAAC CoinRun and Maze rows are final evaluations of the 25M-step baseline runs (the IDAAC curves for these two games run to 25M steps), while all other rows are 10M-step runs. At the 10M evaluation point the same runs scored 8.5 (CoinRun) and 5.6 (Maze). Normalized score uses fixed Procgen bounds: CoinRun 5&ndash;10, StarPilot 2.5&ndash;64, Maze 5&ndash;10. PPO's Maze test return (4.30) is below the lower bound, so it contributes a negative term.
+        </small></p>
+
+        <div class="callout">
+          <strong>Reading the table.</strong> On StarPilot, the only game with 3 seeds, the critic-only crop variant has the highest mean test return (23.9), but its standard deviation (6.6) is larger than its lead over PPO (22.2). The earlier milestone figure of 31.5 came from one high seed, since seeds 1 and 2 scored 19.4 and 20.7. On CoinRun, Maze and Jumper the methods differ by about 1 point or less in test return, which is within the noise of a single seed.
+        </div>
+
+        <figure>
+          <img src="resources/images/results_test_curves.png" class="img-fluid" alt="Test return curves for PPO, IDAAC and IDAAC with critic-only crop on four games">
+          <figcaption>Figure 4: Test return on unseen levels over the first 10M steps (periodic evaluation). StarPilot shows the mean and standard deviation over 3 seeds, and the other games show seed 0. PPO learns StarPilot much faster than IDAAC at this budget.</figcaption>
+        </figure>
+
+        <figure>
+          <img src="resources/images/results_train_vs_test_starpilot.png" class="img-fluid" alt="Train versus test return on StarPilot for PPO, IDAAC and IDAAC with crop">
+          <figcaption>Figure 5: StarPilot train (dashed) and test (solid) return, mean over 3 seeds. At 10M steps the train and test curves stay close for all three agents, so none is strongly overfitting the 200 training levels yet.</figcaption>
+        </figure>
+
+        <figure>
+          <img src="resources/images/results_gap.png" class="img-fluid" alt="Final generalization gap per method and game">
+          <figcaption>Figure 6: Final generalization gap (train minus test). On StarPilot the seed-to-seed spread is larger than the differences between methods, so the gap should be read together with test return.</figcaption>
+        </figure>
+
+        <h5 class="mt-5">Augmentation placement on StarPilot (3 seeds)</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center">
+            <thead class="thead-light">
+              <tr><th class="text-left">Variant</th><th>Test return per seed</th><th>Mean test return</th><th>Change vs. its baseline</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="text-left">IDAAC (baseline)</td><td>18.5, 20.3, 15.6</td><td>18.1</td><td>&mdash;</td></tr>
+              <tr><td class="text-left">IDAAC + crop, actor and critic</td><td>20.7, 21.9, 21.2</td><td>21.3</td><td>+3.1</td></tr>
+              <tr><td class="text-left">IDAAC + crop, actor only</td><td>27.6, 24.0, 20.7</td><td class="best">24.1</td><td>+6.0</td></tr>
+              <tr><td class="text-left">IDAAC + crop, critic only</td><td>31.5, 19.4, 20.7</td><td>23.9</td><td>+5.8</td></tr>
+              <tr><td class="text-left">PPO (baseline)</td><td>22.5, 19.1, 25.0</td><td>22.2</td><td>&mdash;</td></tr>
+              <tr><td class="text-left">PPO + crop</td><td>29.2, 28.3, 19.7</td><td class="best">25.7</td><td>+3.5</td></tr>
+              <tr><td class="text-left">IDAAC + pooling 4&times;4 <small>(1 seed)</small></td><td>12.7</td><td class="worse">12.7</td><td>&minus;5.4</td></tr>
+              <tr><td class="text-left">IDAAC + crop + pooling <small>(1 seed)</small></td><td>20.4</td><td>20.4</td><td>+2.3</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure>
+          <img src="resources/images/results_starpilot_variants.png" class="img-fluid" alt="StarPilot test return per variant with individual seeds">
+          <figcaption>Figure 7: StarPilot final test return for each variant. Bars are the 3-seed mean and dots are individual seeds. The spread within a variant is as large as the spread between variants.</figcaption>
+        </figure>
+
+        <ul>
+          <li><strong>Crop improves IDAAC by about +3 to +6 test return on average.</strong> The earlier +13 from the critic-only variant came from one high seed.</li>
+          <li><strong>Which side gets the crop cannot be distinguished with 3 seeds.</strong> Crop on both sides is the most consistent, and critic-only has the widest spread.</li>
+          <li><strong>Pooling hurts</strong> (12.7). It discards spatial detail the policy needs, and the gap shrinks only because test return falls. Adding crop to pooling does not recover the loss (20.4 versus 21.3 for crop alone).</li>
+          <li><strong>PPO + crop (25.7) is about as good as IDAAC with crop (21.3 to 24.1).</strong> A reader can fairly ask what IDAAC adds at 10M steps, and we list this as a limitation.</li>
+          <li><strong>Speed:</strong> PPO reaches a test return of 15 on StarPilot in about 2.5 to 3.7M steps, IDAAC in about 7.4 to 8.6M, and crop moves IDAAC to about 5.3 to 8.2M. IDAAC is designed for 25M steps, so 10M favors PPO.</li>
+        </ul>
+
+        <h5 class="mt-5">Jumper: a high-gap contrast game (seed 0)</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center">
+            <thead class="thead-light"><tr><th class="text-left">Variant</th><th>Train</th><th>Test</th><th>Gap</th></tr></thead>
+            <tbody>
+              <tr><td class="text-left">IDAAC (baseline)</td><td>7.90</td><td>5.85</td><td>2.05</td></tr>
+              <tr><td class="text-left">IDAAC + crop, actor only</td><td>8.15</td><td>6.15</td><td>2.00</td></tr>
+              <tr><td class="text-left">IDAAC + crop, critic only</td><td>8.00</td><td>5.70</td><td>2.30</td></tr>
+              <tr><td class="text-left">IDAAC + crop, actor and critic</td><td>7.60</td><td>5.40</td><td>2.20</td></tr>
+              <tr><td class="text-left">PPO</td><td>8.00</td><td>5.65</td><td>2.35</td></tr>
+              <tr><td class="text-left">PPO + crop</td><td>7.55</td><td>5.20</td><td>2.35</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Jumper has the largest relative gap of our games (about 0.29 of the score range for IDAAC), yet no variant moves test return beyond noise (checkpoint to checkpoint it varies by about 0.75). A large gap therefore does not guarantee that crop helps. This is one seed, so the claim is &ldquo;no evidence of an effect&rdquo;. It agrees with Raileanu et al. (2021), who report that the best augmentation differs by game.
+        </p>
+
+        <h5 class="mt-5">Extensions: feature-level consistency and UCB selection (StarPilot, seed 0)</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center">
+            <thead class="thead-light"><tr><th class="text-left">Run</th><th>Test return</th><th>Gap</th></tr></thead>
+            <tbody>
+              <tr><td class="text-left">IDAAC baseline</td><td>18.5</td><td>1.4</td></tr>
+              <tr><td class="text-left">Feature-level consistency, critic crop</td><td>17.6</td><td>&minus;0.1</td></tr>
+              <tr><td class="text-left">Feature-level + UCB, shared reward</td><td>19.2</td><td>1.4</td></tr>
+              <tr><td class="text-left">Feature-level + UCB, separate critic reward <small>(stopped at 6M)</small></td><td>9.8 at 6M</td><td>&minus;0.3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Neither extension beats the baseline beyond noise, and neither reaches the fixed output-level crop</strong> (which gave 21.3 to 24.1 on average).</li>
+          <li><strong>With a shared reward, the two bandits always chose the same augmentation</strong> (the mean training return is the same signal for both). They chose cutout on StarPilot (9 of 10 logged snapshots) and shift on Jumper (7 of 9, run stopped early), so the choice depends on the game.</li>
+          <li><strong>With a separate critic reward based on value loss</strong>, the actor chose crop in all 16 snapshots while the critic kept exploring (shift, crop, color, cutout). The branches can differ, but the critic does not settle and return did not improve. This run was capped at 6M steps, so it must be compared with other runs at 6M.</li>
+        </ul>
+
+        <h5 class="mt-5">What the evidence supports</h5>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm">
+            <thead class="thead-light"><tr><th>Claim</th><th>Status</th><th>Evidence</th></tr></thead>
+            <tbody>
+              <tr><td>Crop improves IDAAC test return on StarPilot</td><td class="status-yes">Supported</td><td>3 seeds, +3 to +6</td></tr>
+              <tr><td>Pooling hurts, and the gap alone is misleading</td><td class="status-yes">Supported</td><td>1 seed, 12.7 versus 18.1</td></tr>
+              <tr><td>The best augmentation depends on the game</td><td class="status-yes">Supported</td><td>Jumper, StarPilot, the bandit choices, and Raileanu et al. (2021)</td></tr>
+              <tr><td>One crop placement is best</td><td class="status-no">Not supported</td><td>Differences are within seed noise</td></tr>
+              <tr><td>Crop helps wherever the gap is large</td><td class="status-no">Not supported</td><td>Jumper</td></tr>
+              <tr><td>Feature-level consistency or UCB beats a fixed crop</td><td class="status-no">Not supported</td><td>Seed 0 only, no gain</td></tr>
+              <tr><td>IDAAC with crop beats PPO with crop</td><td class="status-no">Not supported</td><td>About equal on StarPilot</td></tr>
+              <tr><td>CoinRun and Maze effects</td><td class="status-part">Inconclusive</td><td>Small gaps, little headroom, 1 seed</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h5 class="mt-5">Comparison with the original model and the literature</h5>
+        <p>
+          Published results report PPO-normalized scores across all 16 games at 25M steps with 10 seeds (IDAAC 163.7, UCB-DrAC 139.7, PPO 100.0), so our 3-game, 10M-step results with 1 to 3 seeds are not directly comparable. Qualitatively, our IDAAC reproduction does not beat PPO on StarPilot at 10M steps (18.1 versus 22.2), which is plausible because IDAAC is built for 25M steps. Adding crop narrows the difference, in line with Raileanu et al. (2021) and with Garcin et al. (2025), who report gains from augmentation in decoupled agents. We cannot confirm the published IDAAC advantage over PPO at this budget.
+        </p>
+      </div>
+    </div>
+
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="technical">Technical report</h2>
+
+        <ul>
+          <li><strong>Framework:</strong> PyTorch, modified from the official <code>rraileanu/idaac</code> repository, plus the <code>procgen</code> package. A patch to six files adds crop, the consistency losses, pooling, feature-level consistency and UCB selection behind flags.</li>
+          <li><strong>Network and PPO settings (shared by all variants):</strong> IMPALA-style ResNet encoder (channels 16, 32, 32), 64 parallel environments, 256 steps per rollout, learning rate <code>5 &times; 10<sup>-4</sup></code>, <code>&gamma; = 0.999</code>, GAE <code>&lambda; = 0.95</code>, clip 0.2, entropy coefficient 0.01, 3 PPO epochs for PPO.</li>
+          <li><strong>Added components (code defaults):</strong> crop pad 8, actor and critic consistency weights 0.1, feature-consistency weight 0.1 with a 64-dimensional projection head, UCB exploration coefficient 0.5 over crop, shift (pad 4), cutout (size 16) and color jitter, pooling is adaptive average pooling to 4&times;4.</li>
+          <li><strong>Data splits and evaluation:</strong> train on levels 0&ndash;199, validation on 200&ndash;249 (checkpoint selection), test on 250&ndash;349. Periodic evaluation runs about every 0.4M steps. Final evaluation uses 200 episodes per split on the best-validation and the final checkpoint.</li>
+          <li><strong>Budget:</strong> 10M environment steps per run (about 610 PPO updates of 16,384 steps each). Seeds: 3 on StarPilot, 1 elsewhere.</li>
+          <li><strong>Hardware and time:</strong> a single RTX 4080 GPU. Each 10M-step run took about 10 GPU-hours, which is roughly 59 seconds per update including periodic evaluation (derived estimate, not a separate timing measurement).</li>
+          <li><strong>Difficulties:</strong> (1) Seed variance is large on StarPilot, and one outlier seed (31.5) first suggested a +13 gain that disappeared with 3 seeds. (2) Best-versus-final checkpoint choice can shift numbers by a few tenths. (3) Miner did not train with IDAAC. (4) With a shared reward the two UCB bandits cannot choose different augmentations. (5) Adaptive crop strength and some extra Jumper runs were stopped before producing results.</li>
+        </ul>
+
+        <h5 class="mt-4">Limitations</h5>
+        <ul>
+          <li>The extensions and the Jumper, CoinRun and Maze results have one seed, so they support &ldquo;no evidence of a gain&rdquo; rather than &ldquo;does not work&rdquo;.</li>
+          <li>The extensions were tested on StarPilot only. The Jumper UCB run was stopped early, and the three fixed-augmentation Jumper runs were lost, so there is no second-game test of them.</li>
+          <li>Runs are 10M steps, while IDAAC is designed for 25M steps.</li>
+          <li>Baseline numbers differ between the 25M Milestone I logs and the 10M final files, so we cite one source per number and mark exceptions.</li>
+          <li>PPO + crop is as strong as IDAAC with crop, which is the main objection to IDAAC as the base model.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="conclusion">Conclusion</h2>
+
+        <div class="callout">
+          We systematically tested five ways of adding invariance to IDAAC. Only input-level crop helped, and only on StarPilot. Pooling, feature-level consistency and automatic augmentation selection gave no gain, and the best augmentation depends on the game. These negative results narrow where invariance helps IDAAC.
+        </div>
+
+        <p>
+          <strong>Findings.</strong> Input-level invariance worked and architecture-level invariance did not, because pooling discards spatial detail the policy needs. Moving the consistency loss to features, or choosing the augmentation automatically, did not beat a fixed crop in our setting. The placement of the crop (actor, critic or both) is not distinguishable with three seeds, and the earlier critic-only advantage from the milestone was a single-seed effect.
+        </p>
+        <p>
+          <strong>Lessons learned.</strong> Read the generalization gap together with test return, because a smaller gap can come from worse performance. Use several seeds before ranking variants. Check simple controls such as PPO + crop before crediting a more complex agent.
+        </p>
+        <p>
+          <strong>Future work.</strong> Run the best variants for 25M steps with more seeds, test random-convolution augmentation on Jumper (the best augmentation reported for that game), run the per-branch representation-similarity analysis, finish adaptive crop strength, and extend the evaluation to more Procgen games and to newer decoupled agents such as DCPG.
+        </p>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-12 text-left">
+        <h2 class="mt-5" id="references">References</h2>
+
+        <p>
+          Key papers, benchmarks, and repositories referenced in this project:
+        </p>
+
+        <ol>
+          <li>Cobbe, K., Hesse, C., Hilton, J., &amp; Schulman, J. (2020). Leveraging procedural generation to benchmark reinforcement learning (Procgen). <em>ICML</em>, PMLR 119.</li>
+          <li>Raileanu, R., &amp; Fergus, R. (2021). Decoupling value and policy for generalization in reinforcement learning (IDAAC). <em>ICML</em>, PMLR 139. Code: <a href="https://github.com/rraileanu/idaac">https://github.com/rraileanu/idaac</a></li>
+          <li>Raileanu, R., Goldstein, M., Yarats, D., Kostrikov, I., &amp; Fergus, R. (2021). Automatic data augmentation for generalization in reinforcement learning (UCB-DrAC). <em>NeurIPS</em>, 34. Code: <a href="https://github.com/rraileanu/auto-drac">https://github.com/rraileanu/auto-drac</a></li>
+          <li>Schulman, J., Wolski, F., Dhariwal, P., Radford, A., &amp; Klimov, O. (2017). Proximal policy optimization algorithms (PPO). <a href="https://arxiv.org/abs/1707.06347">https://arxiv.org/abs/1707.06347</a></li>
+          <li>Moon, S., Lee, J. Y., &amp; Song, H. O. (2022). Rethinking value function learning for generalization in reinforcement learning (DCPG). <em>NeurIPS</em>.</li>
+          <li>Jesson, A., &amp; Jiang, Y. (2024). Improving generalization on the Procgen benchmark with simple architectural changes and scale. <a href="https://arxiv.org/abs/2410.10905">https://arxiv.org/abs/2410.10905</a></li>
+          <li>Jesson, A., Lu, C., Gupta, G., Beltran-Velez, N., Filos, A., Foerster, J. N., &amp; Gal, Y. (2024). ReLU to the rescue: Improve your on-policy actor-critic with positive advantages (VSOP). <em>ICML</em>.</li>
+          <li>Garcin, S., McInroe, T., Castro, P. S., Lucas, C. G., Abel, D., Panangaden, P., &amp; Albrecht, S. V. (2025). Studying the interplay between the actor and critic representations in reinforcement learning. <em>ICLR</em>.</li>
+          <li>Agarwal, R., Schwarzer, M., Castro, P. S., Courville, A. C., &amp; Bellemare, M. G. (2021). Deep reinforcement learning at the edge of the statistical precipice. <em>NeurIPS</em>.</li>
+          <li>Bellemare, M. G., Naddaf, Y., Veness, J., &amp; Bowling, M. (2013). The Arcade Learning Environment. <em>JAIR</em>, 47:253&ndash;279 (<a href="https://ale.farama.org">https://ale.farama.org</a>) &amp; Gymnasium (<a href="https://gymnasium.farama.org">https://gymnasium.farama.org</a>).</li>
+        </ol>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <div class="container text-center">
+      CSCE 4604 Advanced Machine Learning &middot; Procgen Policy Generalization &middot; Ebram Thabet and Koussay Jaballah
+    </div>
+  </footer>
+
+  <!-- Bootstrap core JavaScript -->
+  <script src="../vendor/jquery/jquery.slim.min.js"></script>
+  <script src="../vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>

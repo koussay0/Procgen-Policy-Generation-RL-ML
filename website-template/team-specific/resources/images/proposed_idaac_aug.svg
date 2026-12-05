@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="Arial, Helvetica, sans-serif">
+  <rect width="980" height="420" fill="#ffffff"/>
+  <text x="490" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#212529">Proposed Contribution: Where to Apply Random-Crop Augmentation in IDAAC</text>
+
+  <!-- Input Observation -->
+  <rect x="380" y="48" width="220" height="44" rx="6" fill="#f8f9fa" stroke="#343a40" stroke-width="1.5"/>
+  <text x="490" y="67" text-anchor="middle" font-size="13" font-weight="bold" fill="#212529">Observation s (64x64 RGB)</text>
+  <text x="490" y="83" text-anchor="middle" font-size="11" fill="#495057">+ Random Crop f(s) Augmentation</text>
+
+  <!-- Arrows down to 3 variants -->
+  <line x1="490" y1="92" x2="490" y2="112" stroke="#495057" stroke-width="1.5"/>
+  <line x1="165" y1="112" x2="815" y2="112" stroke="#495057" stroke-width="1.5"/>
+  <line x1="165" y1="112" x2="165" y2="130" stroke="#495057" stroke-width="1.5"/>
+  <line x1="490" y1="112" x2="490" y2="130" stroke="#495057" stroke-width="1.5"/>
+  <line x1="815" y1="112" x2="815" y2="130" stroke="#495057" stroke-width="1.5"/>
+
+  <!-- Variant 1: Actor-Only -->
+  <rect x="25" y="130" width="280" height="265" rx="8" fill="#f8f9fa" stroke="#007bff" stroke-width="1.8"/>
+  <text x="165" y="153" text-anchor="middle" font-size="14" font-weight="bold" fill="#0056b3">Variant A: Actor-Only Aug</text>
+  <text x="165" y="170" text-anchor="middle" font-size="11" fill="#495057">(Augment policy branch only)</text>
+
+  <rect x="42" y="185" width="112" height="58" rx="5" fill="#d4edda" stroke="#28a745" stroke-width="1.5"/>
+  <text x="98" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#155724">Actor CNN</text>
+  <text x="98" y="220" text-anchor="middle" font-size="10" fill="#155724">Input: s and f(s)</text>
+  <text x="98" y="234" text-anchor="middle" font-size="10" fill="#155724">Adv. Head + Disc.</text>
+
+  <rect x="176" y="185" width="112" height="58" rx="5" fill="#fff3cd" stroke="#ffc107" stroke-width="1.5"/>
+  <text x="232" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#856404">Critic CNN</text>
+  <text x="232" y="220" text-anchor="middle" font-size="10" fill="#856404">Input: s only</text>
+  <text x="232" y="234" text-anchor="middle" font-size="10" fill="#856404">(No augmentation)</text>
+
+  <rect x="42" y="260" width="246" height="52" rx="5" fill="#e2e3e5" stroke="#6c757d" stroke-width="1.2"/>
+  <text x="165" y="280" text-anchor="middle" font-size="11" font-weight="bold" fill="#212529">Regularization Applied</text>
+  <text x="165" y="297" text-anchor="middle" font-size="11" fill="#155724">L_actor = KL(pi(s) || pi(f(s)))</text>
+
+  <text x="165" y="340" text-anchor="middle" font-size="11" fill="#495057">Hypothesis: Actor becomes invariant</text>
+  <text x="165" y="356" text-anchor="middle" font-size="11" fill="#495057">to visual shifts while Critic stays free</text>
+  <text x="165" y="372" text-anchor="middle" font-size="11" fill="#495057">to fit level-specific value accurately.</text>
+
+  <!-- Variant 2: Actor + Critic -->
+  <rect x="350" y="130" width="280" height="265" rx="8" fill="#f8f9fa" stroke="#28a745" stroke-width="1.8"/>
+  <text x="490" y="153" text-anchor="middle" font-size="14" font-weight="bold" fill="#155724">Variant B: Actor + Critic Aug</text>
+  <text x="490" y="170" text-anchor="middle" font-size="11" fill="#495057">(Augment both decoupled networks)</text>
+
+  <rect x="367" y="185" width="112" height="58" rx="5" fill="#d4edda" stroke="#28a745" stroke-width="1.5"/>
+  <text x="423" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#155724">Actor CNN</text>
+  <text x="423" y="220" text-anchor="middle" font-size="10" fill="#155724">Input: s and f(s)</text>
+  <text x="423" y="234" text-anchor="middle" font-size="10" fill="#155724">Adv. Head + Disc.</text>
+
+  <rect x="501" y="185" width="112" height="58" rx="5" fill="#d4edda" stroke="#28a745" stroke-width="1.5"/>
+  <text x="557" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#155724">Critic CNN</text>
+  <text x="557" y="220" text-anchor="middle" font-size="10" fill="#155724">Input: s and f(s)</text>
+  <text x="557" y="234" text-anchor="middle" font-size="10" fill="#155724">Value consistency</text>
+
+  <rect x="367" y="260" width="246" height="52" rx="5" fill="#e2e3e5" stroke="#6c757d" stroke-width="1.2"/>
+  <text x="490" y="278" text-anchor="middle" font-size="11" font-weight="bold" fill="#212529">Regularization Applied</text>
+  <text x="490" y="294" text-anchor="middle" font-size="11" fill="#155724">L_actor = KL(pi(s) || pi(f(s)))</text>
+  <text x="490" y="307" text-anchor="middle" font-size="11" fill="#155724">L_critic = (V(s) - V(f(s)))^2</text>
+
+  <text x="490" y="340" text-anchor="middle" font-size="11" fill="#495057">Hypothesis: Regularizing both may</text>
+  <text x="490" y="356" text-anchor="middle" font-size="11" fill="#495057">improve advantage targets, or over-</text>
+  <text x="490" y="372" text-anchor="middle" font-size="11" fill="#495057">constrain the critic's value estimate.</text>
+
+  <!-- Variant 3: Critic-Only (Optional) -->
+  <rect x="675" y="130" width="280" height="265" rx="8" fill="#f8f9fa" stroke="#6c757d" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="815" y="153" text-anchor="middle" font-size="14" font-weight="bold" fill="#495057">Variant C: Critic-Only (Optional)</text>
+  <text x="815" y="170" text-anchor="middle" font-size="11" fill="#6c757d">(Control ablation if compute allows)</text>
+
+  <rect x="692" y="185" width="112" height="58" rx="5" fill="#fff3cd" stroke="#ffc107" stroke-width="1.5"/>
+  <text x="748" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#856404">Actor CNN</text>
+  <text x="748" y="220" text-anchor="middle" font-size="10" fill="#856404">Input: s only</text>
+  <text x="748" y="234" text-anchor="middle" font-size="10" fill="#856404">(No augmentation)</text>
+
+  <rect x="826" y="185" width="112" height="58" rx="5" fill="#d4edda" stroke="#28a745" stroke-width="1.5"/>
+  <text x="882" y="205" text-anchor="middle" font-size="12" font-weight="bold" fill="#155724">Critic CNN</text>
+  <text x="882" y="220" text-anchor="middle" font-size="10" fill="#155724">Input: s and f(s)</text>
+  <text x="882" y="234" text-anchor="middle" font-size="10" fill="#155724">Value consistency</text>
+
+  <rect x="692" y="260" width="246" height="52" rx="5" fill="#e2e3e5" stroke="#6c757d" stroke-width="1.2"/>
+  <text x="815" y="280" text-anchor="middle" font-size="11" font-weight="bold" fill="#212529">Regularization Applied</text>
+  <text x="815" y="297" text-anchor="middle" font-size="11" fill="#155724">L_critic = (V(s) - V(f(s)))^2</text>
+
+  <text x="815" y="340" text-anchor="middle" font-size="11" fill="#495057">Tests whether value regularization</text>
+  <text x="815" y="356" text-anchor="middle" font-size="11" fill="#495057">alone helps via cleaner advantage</text>
+  <text x="815" y="372" text-anchor="middle" font-size="11" fill="#495057">estimation without actor aug.</text>
+</svg>
